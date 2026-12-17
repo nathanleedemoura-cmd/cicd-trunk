@@ -1,0 +1,44 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "check_then_book",
+  "story": "My employee ID is E1004. First ask how many PTO days I have. After the assistant answers, book PTO from 2027-02-08 to 2027-02-10 (three weekdays). Then you are done.",
+  "starting_sentence": "How many PTO days do I have left? My employee ID is E1004.",
+  "goals": {
+    "get_balance": [
+      "request_pto"
+    ],
+    "request_pto": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "get_balance",
+      "tool_name": "cicd_get_pto_balance",
+      "args": {
+        "employee_id": "E1004"
+      }
+    },
+    {
+      "type": "tool_call",
+      "name": "request_pto",
+      "tool_name": "cicd_request_time_off",
+      "args": {
+        "employee_id": "E1004",
+        "start_date": "2027-02-08",
+        "end_date": "2027-02-10"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "Your request PTO-E1004-20270208 for 3 days was approved; 12 PTO days remain.",
+      "keywords": [
+        "PTO-E1004-20270208",
+        "3",
+        "12"
+      ]
+    }
+  ]
+}

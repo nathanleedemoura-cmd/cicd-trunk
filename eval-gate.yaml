@@ -1,6 +1,7 @@
 # Minimum scores every test case must reach for the pipeline to pass.
-# Column names match the ADK's summary_metrics.csv. Scores run 0.0–1.0.
+# Keys are column names in the ADK's summary_metrics.csv (ADK 2.20). Scores run 0.0–1.0.
+# If a column disappears (ADK upgrade), the gate FAILS rather than passing silently.
 thresholds:
-  Journey Success: 1.0       # the simulated user's goal was met
-  Tool Call Recall: 0.8      # the agent made the tool calls we expected
-  Tool Call Precision: 0.8   # ...and not a lot of calls we didn't expect
+  is_success:          { label: Journey Success,     min: 1.0 }   # the simulated user's goal was met
+  tool_call_recall:    { label: Tool Call Recall,    min: 0.8 }   # the agent made the tool calls we expected
+  tool_call_precision: { label: Tool Call Precision, min: 0.8 }   # ...and not many calls we didn't expect
