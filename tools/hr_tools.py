@@ -53,7 +53,7 @@ def _pto_days(start: date, end: date, half_day: bool = False) -> float:
     """PTO days a request uses: the weekdays from start to end, or 0.5 for a half day."""
     if half_day:
         return 0.5 if start.weekday() < 5 else 0.0
-    return float(sum(1 for i in range((end - start).days) if (start + timedelta(days=i)).weekday() < 5))
+    return float(sum(1 for i in range((end - start).days + 1) if (start + timedelta(days=i)).weekday() < 5))
 
 
 @tool
