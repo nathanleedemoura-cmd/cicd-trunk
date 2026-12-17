@@ -11,7 +11,7 @@ every change is a commit, and the pipeline deploys that commit into each environ
 | Repo event | Environment | What runs | Tests |
 |---|---|---|---|
 | Push to a feature branch | **dev** | `1 · Dev` | `tests/smoke/` |
-| Pull request into `main` | **test** | `2 · Test` | all of `tests/` — **gate: PR can't merge if it fails** |
+| Pull request into `main` | **test** | `2 · Test` | `tests/` + `tests/smoke/` — **gate: PR can't merge if it fails** |
 | Merge to `main` + approval | **prod** | `3 · Prod` | `tests/smoke/` |
 
 Every deployed agent's description ends in `[build <sha>]`, so you can open any

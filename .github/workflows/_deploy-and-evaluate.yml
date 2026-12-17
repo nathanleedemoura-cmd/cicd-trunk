@@ -11,7 +11,7 @@ on:
       wxo_env_name:     # short name used by the orchestrate CLI
         type: string
         required: true
-      tests:            # which test cases to run
+      tests:            # which test folders to run, comma-separated (the evaluator does not recurse)
         type: string
         required: true
 
@@ -45,7 +45,7 @@ jobs:
       - name: Check for test cases
         id: tests
         run: |
-          if find ${{ inputs.tests }} -maxdepth 1 -name '*.json' 2>/dev/null | grep -q .; then
+          if find $(echo "${{ inputs.tests }}" | tr ',' ' ') -maxdepth 1 -name '*.json' 2>/dev/null | grep -q .; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -59,7 +59,9 @@ jobs:
       - name: Evaluation gate
         id: gate
         if: steps.tests.outputs.present == 'true'
-        run: python scripts/eval_gate.py eval-results --report eval-report.md
+        run: |
+          expected=$(find $(echo "${{ inputs.tests }}" | tr ',' ' ') -maxdepth 1 -name '*.json' | wc -l)
+          python scripts/eval_gate.py eval-results --report eval-report.md --expect "$expected"
 
       - name: Post results on the pull request
         if: always() && github.event_name == 'pull_request' && steps.tests.outputs.present == 'true'
