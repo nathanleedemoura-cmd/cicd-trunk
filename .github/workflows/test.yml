@@ -1,0 +1,21 @@
+# TEST: every pull request into main deploys to the test instance and runs the FULL eval suite.
+# If any test case falls below eval-gate.yaml, the check fails and the PR can't merge.
+name: "2 · Test"
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write   # to post the eval scores as a PR comment
+
+jobs:
+  test:
+    uses: ./.github/workflows/_deploy-and-evaluate.yml
+    with:
+      environment: test
+      wxo_env_name: test
+      tests: tests
+    secrets: inherit

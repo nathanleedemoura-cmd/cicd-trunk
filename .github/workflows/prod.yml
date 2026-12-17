@@ -1,0 +1,17 @@
+# PROD: a merge to main waits for a required reviewer to approve the "production"
+# environment, then deploys the same code to the prod instance and runs the smoke tests.
+name: "3 · Prod"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  prod:
+    uses: ./.github/workflows/_deploy-and-evaluate.yml
+    with:
+      environment: production
+      wxo_env_name: prod
+      tests: tests/smoke
+    secrets: inherit

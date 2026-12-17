@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+eval-results/
+eval-report.md
+.DS_Store

@@ -1,0 +1,81 @@
+# Shared steps for every environment: log in -> deploy -> evaluate -> gate.
+# dev.yml, test.yml and prod.yml call this with a different environment and test set.
+name: deploy-and-evaluate
+
+on:
+  workflow_call:
+    inputs:
+      environment:      # GitHub Environment holding this instance's secrets: dev | test | production
+        type: string
+        required: true
+      wxo_env_name:     # short name used by the orchestrate CLI
+        type: string
+        required: true
+      tests:            # which test cases to run
+        type: string
+        required: true
+
+jobs:
+  deploy-and-evaluate:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: wxo-${{ inputs.environment }}   # never two deploys to the same instance at once
+    env:
+      WXO_URL: ${{ secrets.WXO_URL }}
+      WXO_API_KEY: ${{ secrets.WXO_API_KEY }}
+      WXO_ENV_NAME: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install the watsonx Orchestrate ADK
+        run: pip install -r requirements-ci.txt
+
+      - name: Log in to the ${{ inputs.environment }} wxO instance
+        run: bash scripts/wxo_login.sh "${{ inputs.wxo_env_name }}"
+
+      - name: Deploy tools and agents
+        run: bash scripts/deploy.sh
+
+      - name: Check for test cases
+        id: tests
+        run: |
+          if find ${{ inputs.tests }} -maxdepth 1 -name '*.json' 2>/dev/null | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No test cases in ${{ inputs.tests }} yet: skipping evaluation." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run evaluations
+        if: steps.tests.outputs.present == 'true'
+        run: orchestrate evaluations evaluate -p "${{ inputs.tests }}" -o eval-results
+
+      - name: Evaluation gate
+        id: gate
+        if: steps.tests.outputs.present == 'true'
+        run: python scripts/eval_gate.py eval-results --report eval-report.md
+
+      - name: Post results on the pull request
+        if: always() && github.event_name == 'pull_request' && steps.tests.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f eval-report.md ] || echo "## ❌ Evaluation did not complete — see the job log." > eval-report.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file eval-report.md --edit-last \
+            || gh pr comment "${{ github.event.pull_request.number }}" --body-file eval-report.md
+
+      - name: Save evaluation results
+        if: always() && steps.tests.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ inputs.environment }}-${{ github.sha }}
+          path: |
+            eval-results/
+            eval-report.md
+          if-no-files-found: ignore
