@@ -1,17 +1,53 @@
-# PROD: a merge to main waits for a required reviewer to approve the "production"
-# environment, then deploys the same code to the prod instance and runs the smoke tests.
+# PROD: publishing a GitHub release (e.g. v1.1) deploys that version to the prod instance.
+#   1. check-test: the release's commit must already have passed "2 · Test".
+#   2. prod: waits for a required reviewer to approve the "production" environment,
+#      then deploys and runs the smoke tests.
+# Rollback: run this workflow by hand with an earlier release tag.
 name: "3 · Prod"
 
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to deploy (e.g. v1.0.1, for a rollback)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
+  check-test:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.which.outputs.tag }}
+    steps:
+      - name: Which release
+        id: which
+        run: echo "tag=${{ github.event.release.tag_name || inputs.tag }}" >> "$GITHUB_OUTPUT"
+      - name: Has this commit passed test?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.which.outputs.tag }}
+        run: |
+          sha=$(gh api "repos/${{ github.repository }}/commits/$TAG" --jq .sha)
+          passed=$(gh run list -R "${{ github.repository }}" --workflow test.yml --commit "$sha" \
+                     --status success --json databaseId --jq length)
+          if [ "$passed" -gt 0 ]; then
+            echo "✅ $TAG (${sha:0:7}) passed 2 · Test" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "❌ $TAG (${sha:0:7}) has not passed 2 · Test: only tested commits can go to prod" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
   prod:
+    needs: check-test
     uses: ./.github/workflows/_deploy-and-evaluate.yml
     with:
       environment: production
       wxo_env_name: prod
       tests: tests/smoke
+      ref: ${{ needs.check-test.outputs.tag }}
     secrets: inherit

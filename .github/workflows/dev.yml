@@ -1,4 +1,6 @@
-# DEV: every push to a feature branch deploys to the dev instance and runs the quick smoke tests.
+# DEV: every push to a branch deploys to the dev instance and runs the FULL eval suite.
+# This run is the pull request's required check: if any test case falls below
+# eval-gate.yaml, the check fails and the pull request can't be merged.
 name: "1 · Dev"
 
 on:
@@ -6,11 +8,16 @@ on:
     branches-ignore: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write   # to post the eval scores on the branch's pull request
+  actions: read
+
 jobs:
   dev:
     uses: ./.github/workflows/_deploy-and-evaluate.yml
     with:
       environment: dev
       wxo_env_name: dev
-      tests: tests/smoke
+      tests: tests,tests/smoke   # full suite = smoke tests + the rest
     secrets: inherit
