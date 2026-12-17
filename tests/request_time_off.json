@@ -1,0 +1,44 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "request_time_off",
+  "story": "My employee ID is E1001. I want to book PTO from 2027-01-05 to 2027-01-07 (three weekdays). I have enough balance. Confirm the booking and ask for the request ID if the assistant does not give it.",
+  "starting_sentence": "I'd like to request time off from 2027-01-05 to 2027-01-07. My employee ID is E1001.",
+  "goals": {
+    "get_balance": [
+      "request_pto"
+    ],
+    "request_pto": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "get_balance",
+      "tool_name": "cicd_get_pto_balance",
+      "args": {
+        "employee_id": "E1001"
+      }
+    },
+    {
+      "type": "tool_call",
+      "name": "request_pto",
+      "tool_name": "cicd_request_time_off",
+      "args": {
+        "employee_id": "E1001",
+        "start_date": "2027-01-05",
+        "end_date": "2027-01-07"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "Your time off was approved. Request ID PTO-E1001-20270105 for 3 days; 9 PTO days remain.",
+      "keywords": [
+        "PTO-E1001-20270105",
+        "3",
+        "9"
+      ]
+    }
+  ]
+}

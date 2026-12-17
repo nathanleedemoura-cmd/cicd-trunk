@@ -1,0 +1,29 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "smoke_pto_balance",
+  "story": "My employee ID is E1001. I want to know how many PTO days I have left. I only want my balance, nothing else.",
+  "starting_sentence": "How many PTO days do I have left? My employee ID is E1001.",
+  "goals": {
+    "get_balance": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "get_balance",
+      "tool_name": "cicd_get_pto_balance",
+      "args": {
+        "employee_id": "E1001"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "You have 12 PTO days remaining (and 5 sick days).",
+      "keywords": [
+        "12"
+      ]
+    }
+  ]
+}
