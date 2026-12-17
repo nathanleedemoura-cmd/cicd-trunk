@@ -17,5 +17,5 @@ jobs:
     with:
       environment: test
       wxo_env_name: test
-      tests: tests
+      tests: tests,tests/smoke   # full suite = smoke tests + the rest
     secrets: inherit
