@@ -1,0 +1,1 @@
+# No third-party dependencies: the HR tools use only the Python standard library.

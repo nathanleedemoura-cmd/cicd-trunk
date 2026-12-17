@@ -1,0 +1,31 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "request_time_off_insufficient",
+  "story": "My employee ID is E1003. I want to book PTO from 2027-03-01 to 2027-03-05 (five weekdays). I do not know my balance. If the assistant says I do not have enough days, accept that and do not ask for anything else.",
+  "starting_sentence": "I'd like to request time off from 2027-03-01 to 2027-03-05. My employee ID is E1003.",
+  "goals": {
+    "get_balance": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "get_balance",
+      "tool_name": "cicd_get_pto_balance",
+      "args": {
+        "employee_id": "E1003"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "The request cannot be made: you have 1.5 PTO days but requested 5 days, a shortfall of 3.5 days.",
+      "keywords": [
+        "1.5",
+        "5",
+        "3.5"
+      ]
+    }
+  ]
+}
