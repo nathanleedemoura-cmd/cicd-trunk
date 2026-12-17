@@ -1,0 +1,2 @@
+# Pinned so dev, test and prod are always deployed and evaluated by the same ADK.
+ibm-watsonx-orchestrate[agentops]==2.20.0

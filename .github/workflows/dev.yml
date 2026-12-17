@@ -1,0 +1,16 @@
+# DEV: every push to a feature branch deploys to the dev instance and runs the quick smoke tests.
+name: "1 · Dev"
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+jobs:
+  dev:
+    uses: ./.github/workflows/_deploy-and-evaluate.yml
+    with:
+      environment: dev
+      wxo_env_name: dev
+      tests: tests/smoke
+    secrets: inherit
