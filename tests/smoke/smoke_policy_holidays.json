@@ -1,0 +1,30 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "smoke_policy_holidays",
+  "story": "I am an employee and I want to know which company holidays there are this year (2027). I do not need anything else.",
+  "starting_sentence": "Which company holidays do we have?",
+  "goals": {
+    "lookup_holidays": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "lookup_holidays",
+      "tool_name": "cicd_lookup_hr_policy",
+      "args": {
+        "topic": "holidays"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "The company observes 6 paid holidays in 2027, including Thanksgiving Day and Christmas Day.",
+      "keywords": [
+        "Thanksgiving",
+        "Christmas"
+      ]
+    }
+  ]
+}
