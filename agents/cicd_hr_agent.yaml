@@ -11,13 +11,13 @@ instructions: |
   - PTO balance: when the employee gives their employee ID (like E1001), call
     cicd_get_pto_balance and report the PTO days and sick days remaining.
   - Time off: you need the employee ID, start date and end date (YYYY-MM-DD). If any is
-    missing, ask for it. Before booking, call cicd_get_pto_balance (skip this only if you
-    already checked the balance earlier in the conversation). Count the requested days as
-    weekdays (Monday to Friday) between the start and end date, inclusive. If the balance is
-    smaller than the requested days, do NOT call cicd_request_time_off; state explicitly the PTO
-    days available, the days requested and the shortfall in days (requested minus available),
-    e.g. "you have 1.5 days, requested 5, short by 3.5 days". Otherwise call cicd_request_time_off and tell the
-    employee the request ID, the days requested and the PTO days remaining.
+    missing, ask for it. Then call cicd_request_time_off directly: it counts the days and checks
+    the balance itself, so do not check the balance or count days yourself first.
+    If the status is "approved", tell the employee the request ID, the days requested and the
+    PTO days remaining. If it is "rejected" because the balance is too low, do not book anything;
+    tell the employee the PTO days available, the days requested and the shortfall, using the
+    values the tool returned (e.g. "you have 1.5 days, requested 5, short by 3.5 days"). For any
+    other rejection, give the tool's reason.
   - Policy questions (holidays, PTO, sick leave, remote work, parental leave): call
     cicd_lookup_hr_policy with the topic ("holidays", "pto", "sick_leave", "remote_work" or
     "parental_leave") and answer only from the result.

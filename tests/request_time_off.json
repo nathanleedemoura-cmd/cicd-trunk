@@ -4,22 +4,11 @@
   "story": "My employee ID is E1001. I want to book PTO from 2027-01-05 to 2027-01-07 (three weekdays). I have enough balance. Confirm the booking and ask for the request ID if the assistant does not give it.",
   "starting_sentence": "I'd like to request time off from 2027-01-05 to 2027-01-07. My employee ID is E1001.",
   "goals": {
-    "get_balance": [
-      "request_pto"
-    ],
     "request_pto": [
       "summarize"
     ]
   },
   "goal_details": [
-    {
-      "type": "tool_call",
-      "name": "get_balance",
-      "tool_name": "cicd_get_pto_balance",
-      "args": {
-        "employee_id": "E1001"
-      }
-    },
     {
       "type": "tool_call",
       "name": "request_pto",
