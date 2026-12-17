@@ -1,5 +1,5 @@
 # Shared steps for every environment: log in -> deploy -> evaluate -> gate.
-# dev.yml, test.yml and prod.yml call this with a different environment and test set.
+# dev.yml (push), test.yml (merge to main) and prod.yml (release) call this with a different environment and test set.
 name: deploy-and-evaluate
 
 on:
@@ -14,6 +14,9 @@ on:
       tests:            # which test folders to run, comma-separated (the evaluator does not recurse)
         type: string
         required: true
+      ref:              # git ref to deploy (a release tag for prod); empty = the commit that triggered the run
+        type: string
+        default: ""
 
 jobs:
   deploy-and-evaluate:
@@ -21,11 +24,14 @@ jobs:
     environment: ${{ inputs.environment }}
     concurrency: wxo-${{ inputs.environment }}   # never two deploys to the same instance at once
     env:
+      RELEASE: ${{ inputs.ref }}
       WXO_URL: ${{ secrets.WXO_URL }}
       WXO_API_KEY: ${{ secrets.WXO_API_KEY }}
       WXO_ENV_NAME: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -68,13 +74,15 @@ jobs:
           python scripts/eval_gate.py eval-results --report eval-report.md --expect "$expected" --tests "${{ inputs.tests }}"
 
       - name: Post results on the pull request
-        if: always() && github.event_name == 'pull_request' && steps.tests.outputs.present == 'true'
+        if: always() && github.event_name == 'push' && github.ref != 'refs/heads/main' && steps.tests.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          pr=$(gh pr list -R "${{ github.repository }}" --head "${{ github.ref_name }}" --state open --json number --jq '.[0].number')
+          if [ -z "$pr" ]; then echo "No open pull request for this branch yet: results are in the job summary."; exit 0; fi
           [ -f eval-report.md ] || echo "## ❌ Evaluation did not complete — see the job log." > eval-report.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file eval-report.md --edit-last \
-            || gh pr comment "${{ github.event.pull_request.number }}" --body-file eval-report.md
+          gh pr comment "$pr" -R "${{ github.repository }}" --body-file eval-report.md --edit-last \
+            || gh pr comment "$pr" -R "${{ github.repository }}" --body-file eval-report.md
 
       - name: Save evaluation results
         if: always() && steps.tests.outputs.present == 'true'
