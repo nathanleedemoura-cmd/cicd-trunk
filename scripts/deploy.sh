@@ -7,7 +7,7 @@
 # The same script runs for dev, test and prod; only the login before it differs.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-SHA="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}"
+SHA="$(git rev-parse HEAD 2>/dev/null || echo local)"   # the commit actually checked out
 SHORT_SHA="${SHA:0:7}"
 STAGE_DIR="$(mktemp -d)"
 
@@ -34,7 +34,7 @@ echo "== Agents (build $SHORT_SHA) =="
 deployed=()
 for a in "${agents[@]}"; do
   staged="$STAGE_DIR/$(basename "$a")"
-  name=$(python scripts/stamp_agent.py "$a" "$staged" "$SHORT_SHA")
+  name=$(python scripts/stamp_agent.py "$a" "$staged" "$SHORT_SHA" "${RELEASE:-}")
   echo "-> $a  (agent: $name)"
   orchestrate agents import -f "$staged"
   deployed+=("$name")

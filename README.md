@@ -8,14 +8,19 @@ with automated `orchestrate evaluations` tests deciding whether a change may shi
 every change is a commit, and the pipeline deploys that commit into each environment in turn.
 
 ## How a change moves
+One branch (`main`), three environments, two gates:
+
 | Repo event | Environment | What runs | Tests |
 |---|---|---|---|
-| Push to a feature branch | **dev** | `1 · Dev` | `tests/smoke/` |
-| Pull request into `main` | **test** | `2 · Test` | `tests/` + `tests/smoke/` — **gate: PR can't merge if it fails** |
-| Merge to `main` + approval | **prod** | `3 · Prod` | `tests/smoke/` |
+| Push a branch (and open a pull request) | **dev** | `1 · Dev` | full suite — **gate: the PR can't merge if it fails** |
+| Merge the pull request into `main` | **test** (pre-prod) | `2 · Test` | full suite again; merged changes collect here |
+| Publish a release (e.g. `v1.1`) + approval | **prod** | `3 · Prod` | only commits that passed `2 · Test`; then smoke tests |
 
-Every deployed agent's description ends in `[build <sha>]`, so you can open any
-instance and see which commit it runs.
+Releases let you batch: merge as many pull requests as you like, check them together in test,
+then ship them to prod as one version, when you choose.
+
+Every deployed agent's description ends in `[build <sha>]` (in prod, `[v1.1 · build <sha>]`),
+so you can open any instance and see which commit it runs.
 
 ## Layout
 ```
@@ -27,6 +32,7 @@ scripts/
   wxo_login.sh     point the CLI at one instance (WXO_URL / WXO_API_KEY)
   deploy.sh        tools -> agents (SHA-stamped) -> deploy draft to live
   eval_gate.py     read summary_metrics.csv, write the PR report, fail below threshold
+  warmup.py        wake newly imported tools before the evaluation
 .github/workflows/
   _deploy-and-evaluate.yml   the shared steps
   dev.yml / test.yml / prod.yml
@@ -48,4 +54,4 @@ python scripts/eval_gate.py eval-results
 ```
 
 ## Rollback
-Re-run `3 · Prod` on the last good commit (Actions → 3 · Prod → Run workflow), or revert the PR.
+Actions → `3 · Prod` → Run workflow, and give an earlier release tag (e.g. `v1.0.1`).

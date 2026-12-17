@@ -1,15 +1,15 @@
-# TEST: every pull request into main deploys to the test instance and runs the FULL eval suite.
-# If any test case falls below eval-gate.yaml, the check fails and the PR can't merge.
+# TEST (pre-prod): every merge to main deploys to the test instance and runs the FULL eval
+# suite again. Merged changes collect here until someone publishes a release.
 name: "2 · Test"
 
 on:
-  pull_request:
+  push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: write   # to post the eval scores as a PR comment
+  actions: read
 
 jobs:
   test:
@@ -17,5 +17,5 @@ jobs:
     with:
       environment: test
       wxo_env_name: test
-      tests: tests,tests/smoke   # full suite = smoke tests + the rest
+      tests: tests,tests/smoke
     secrets: inherit
