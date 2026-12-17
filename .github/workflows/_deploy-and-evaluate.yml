@@ -52,6 +52,10 @@ jobs:
             echo "No test cases in ${{ inputs.tests }} yet: skipping evaluation." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Warm up the new tools
+        if: steps.tests.outputs.present == 'true'
+        run: python scripts/warmup.py --tests "${{ inputs.tests }}"
+
       - name: Run evaluations
         if: steps.tests.outputs.present == 'true'
         run: orchestrate evaluations evaluate -p "${{ inputs.tests }}" -o eval-results
@@ -61,7 +65,7 @@ jobs:
         if: steps.tests.outputs.present == 'true'
         run: |
           expected=$(find $(echo "${{ inputs.tests }}" | tr ',' ' ') -maxdepth 1 -name '*.json' | wc -l)
-          python scripts/eval_gate.py eval-results --report eval-report.md --expect "$expected"
+          python scripts/eval_gate.py eval-results --report eval-report.md --expect "$expected" --tests "${{ inputs.tests }}"
 
       - name: Post results on the pull request
         if: always() && github.event_name == 'pull_request' && steps.tests.outputs.present == 'true'

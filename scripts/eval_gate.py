@@ -9,6 +9,7 @@ Usage: python scripts/eval_gate.py <results_dir> [--report report.md] [--config 
 """
 import argparse
 import csv
+import json
 import math
 import os
 import sys
@@ -41,6 +42,8 @@ def main():
     ap.add_argument("results_dir")
     ap.add_argument("--report", default="eval-report.md")
     ap.add_argument("--config", default="eval-gate.yaml")
+    ap.add_argument("--tests", default="tests,tests/smoke",
+                    help="comma-separated test folders, used to show what each failing test expected")
     ap.add_argument("--expect", type=int, default=0,
                     help="number of test case files run; fewer results than this fails the gate")
     args = ap.parse_args()
@@ -106,9 +109,42 @@ def main():
     body = head + sub + rules + "\n".join(lines) + "\n"
     if failures:
         body += "\n**Why it failed**\n\n" + "\n".join(f"- {x}" for x in failures) + "\n"
+        failed = sorted({r[NAME_COL] for r in rows if any(f"`{r[NAME_COL]}" in x for x in failures)})
+        details = [explain(csvs[-1].parent, n, args.tests) for n in failed]
+        body += "".join(d for d in details if d)
     write(args.report, body)
     print(body)
     return 0 if passed_all else 1
+
+
+def explain(run_dir, name, test_dirs):
+    """What the test expected vs. what the agent actually said, for one failing test."""
+    spec = None
+    for d in test_dirs.split(","):
+        f = Path(d.strip()) / f"{name}.json"
+        if f.exists():
+            spec = json.loads(f.read_text())
+            break
+    goal = next((g for g in (spec or {}).get("goal_details", []) if g.get("type") == "text"), {})
+    answer = ""
+    msgs = run_dir / "messages" / f"{name}.messages.json"
+    if msgs.exists():
+        texts = [m.get("content", "") for m in json.loads(msgs.read_text())
+                 if m.get("role") == "assistant" and m.get("type") == "text"]
+        answer = texts[-1] if texts else ""
+    if not goal and not answer:
+        return ""
+    missing = [k for k in goal.get("keywords", []) if str(k) not in answer]
+    quote = lambda t: "\n".join("> " + line for line in (t or "(no answer)").strip().splitlines())
+    out = f"\n<details open><summary><b>{name}</b>: expected vs. what the agent said</summary>\n\n"
+    if spec:
+        out += f"**Scenario:** {spec.get('starting_sentence', '')}\n\n"
+    if goal.get("response"):
+        out += "**Expected answer**\n" + quote(goal["response"]) + "\n\n"
+    out += "**Agent's answer**\n" + quote(answer) + "\n\n"
+    if missing:
+        out += "**Missing from the answer:** " + ", ".join(f"`{k}`" for k in missing) + "\n"
+    return out + "\n</details>\n"
 
 
 def write(path, text):
