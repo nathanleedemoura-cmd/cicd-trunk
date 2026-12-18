@@ -1,0 +1,34 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "request_time_off_half_day",
+  "story": "My employee ID is E1002. I want to take a half day of PTO on 2027-04-14 (a Wednesday). I have enough balance. Confirm the booking and ask for the request ID if the assistant does not give it.",
+  "starting_sentence": "I'd like to take a half day off on 2027-04-14. My employee ID is E1002.",
+  "goals": {
+    "request_pto": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "request_pto",
+      "tool_name": "cicd_request_time_off",
+      "args": {
+        "employee_id": "E1002",
+        "start_date": "2027-04-14",
+        "end_date": "2027-04-14",
+        "half_day": true
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "Your half day was approved. Request ID PTO-E1002-20270414-H for 0.5 days; 8 PTO days remain.",
+      "keywords": [
+        "PTO-E1002-20270414-H",
+        "0.5",
+        "8"
+      ]
+    }
+  ]
+}
