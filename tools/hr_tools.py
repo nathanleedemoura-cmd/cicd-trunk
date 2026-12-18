@@ -49,11 +49,13 @@ _TOPIC_ALIASES = {
 }
 
 
-def _pto_days(start: date, end: date, half_day: bool = False) -> float:
-    """PTO days a request uses: the weekdays from start to end, inclusive, or 0.5 for a half day."""
-    if half_day:
-        return 0.5 if start.weekday() < 5 else 0.0
-    return float(sum(1 for i in range((end - start).days + 1) if (start + timedelta(days=i)).weekday() < 5))
+def _weekdays(start: date, end: date) -> int:
+    days, d = 0, start
+    while d <= end:
+        if d.weekday() < 5:
+            days += 1
+        d += timedelta(days=1)
+    return days
 
 
 @tool
@@ -79,16 +81,14 @@ def cicd_get_pto_balance(employee_id: str) -> dict:
 
 
 @tool
-def cicd_request_time_off(employee_id: str, start_date: str, end_date: str, half_day: bool = False) -> dict:
+def cicd_request_time_off(employee_id: str, start_date: str, end_date: str) -> dict:
     """Request paid time off (PTO) for an employee. Validates the dates and the PTO balance.
     Requested days are the weekdays (Monday to Friday) between start_date and end_date, inclusive.
-    A half day uses 0.5 PTO days.
 
     Args:
         employee_id: The employee ID, for example "E1001".
         start_date: First day off, in YYYY-MM-DD format.
         end_date: Last day off, in YYYY-MM-DD format. Use the same value as start_date for a single day.
-        half_day: True only when the employee asks for a half day; start_date and end_date must then be the same day.
 
     Returns:
         A dictionary with status "approved" (with request_id, days_requested and
@@ -105,9 +105,7 @@ def cicd_request_time_off(employee_id: str, start_date: str, end_date: str, half
         return {"status": "rejected", "reason": "Dates must be in YYYY-MM-DD format."}
     if end < start:
         return {"status": "rejected", "reason": "end_date is before start_date."}
-    if half_day and start != end:
-        return {"status": "rejected", "reason": "A half day must start and end on the same date."}
-    days = _pto_days(start, end, half_day)
+    days = float(_weekdays(start, end))
     if days == 0:
         return {"status": "rejected", "reason": "The selected dates contain no weekdays."}
     if days > emp["pto_days"]:
@@ -120,7 +118,7 @@ def cicd_request_time_off(employee_id: str, start_date: str, end_date: str, half
         }
     return {
         "status": "approved",
-        "request_id": f"PTO-{emp_id}-{start.strftime('%Y%m%d')}" + ("-H" if half_day else ""),
+        "request_id": f"PTO-{emp_id}-{start.strftime('%Y%m%d')}",
         "employee_id": emp_id,
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
