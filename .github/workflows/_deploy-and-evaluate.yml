@@ -84,6 +84,10 @@ jobs:
           gh pr comment "$pr" -R "${{ github.repository }}" --body-file eval-report.md --edit-last \
             || gh pr comment "$pr" -R "${{ github.repository }}" --body-file eval-report.md
 
+      - name: Remove the login token from the results
+        if: always() && steps.tests.outputs.present == 'true'
+        run: find eval-results -name config.yml -delete 2>/dev/null || true   # config.yml holds a wxO login token
+
       - name: Save evaluation results
         if: always() && steps.tests.outputs.present == 'true'
         uses: actions/upload-artifact@v4
