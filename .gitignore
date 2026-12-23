@@ -6,5 +6,6 @@ __pycache__/
 eval-results/
 eval-report.md
 .DS_Store
-.bob/
+.bob/*
+!.bob/custom_modes.yaml
 .build/
