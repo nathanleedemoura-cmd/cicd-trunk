@@ -19,3 +19,8 @@ reaches prod only if every test passes.
    into the agent's instructions or tool logic; mock data in `tools/hr_tools.py` is fine.
 5. **Don't deploy or run the evaluations yourself.** Push the change; the pipeline deploys it
    and runs every test against dev, then test, then prod.
+
+## Writing new tests
+Use the **🧪 wxO Eval Writer** Bob mode (`.bob/custom_modes.yaml`). It asks about the agent's users,
+proposes a test plan for approval, writes new files in `tests/` only, and checks them with
+`python3 scripts/check_tests.py` (no API calls: it runs each tool call through the real tool code).
