@@ -140,14 +140,19 @@ def check_file(path, agents, tools, names_seen):
     if not t["starting_sentence"].strip():
         errs.append("starting_sentence is empty")
 
-    details = {d.get("name"): d for d in t["goal_details"]}
-    if len(details) != len(t["goal_details"]):
+    asserts = [d for d in t["goal_details"] if d.get("type") == "assert_llm"]
+    for d in asserts:
+        if not str(d.get("check", "")).strip():
+            errs.append("assert_llm entry has no 'check' sentence")
+    goal_entries = [d for d in t["goal_details"] if d.get("type") != "assert_llm"]
+    details = {d.get("name"): d for d in goal_entries}
+    if len(details) != len(goal_entries):
         errs.append("goal_details names are not unique")
     graph_names = set(t["goals"]) | {v for vs in t["goals"].values() for v in vs}
     for g in graph_names - set(details):
         errs.append(f"goals mentions '{g}' but goal_details has no entry with that name")
     for name, d in details.items():
-        if d.get("type") != "assert_llm" and name not in graph_names:
+        if name not in graph_names:
             errs.append(f"goal_details '{name}' is not in the goals graph")
 
     calls = [d for d in t["goal_details"] if d.get("type") == "tool_call"]

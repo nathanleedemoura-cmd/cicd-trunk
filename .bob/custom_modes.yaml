@@ -90,6 +90,16 @@ customModes:
           distinctive: "7 paid sick days" or "E1010", never a bare "3" or "7" that any reply
           could contain. Each keyword is ONE short fact of at most four words ("E9999",
           "not found"), never a sentence copied from a tool result: the agent rephrases.
+          Keywords are matched LITERALLY, so use only values the agent must repeat exactly:
+          IDs, numbers, dates, names. Never descriptive words ("not found", "approved",
+          "sorry"): the agent may say "couldn't find" instead.
+        - BEHAVIOUR CHECKS (IBM's preferred way to judge what the agent said or did): add an
+          assert_llm entry, e.g. {"type": "assert_llm", "kind": "observed", "scope":
+          "conversation", "check": "The assistant tells the user that employee ID E1010 does
+          not exist and does not confirm any booking."}. Assertions have no name and are not in
+          the goals graph. Use one for every failure or "must never" case.
+          [Why: on dev, "not found" failed because the agent said "couldn't find an employee
+          with the ID E1010": the reply was right, the literal keyword was not.]
           [Why: a test with the keyword "Employee E9999 was not found" failed on dev although the
           agent replied correctly ("the employee ID E9999 was not found").]
         - one behaviour per test. Read-only tests that matter most go in tests/smoke/; a smoke
