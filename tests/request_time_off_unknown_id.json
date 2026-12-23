@@ -1,0 +1,37 @@
+{
+  "agent": "cicd_hr_agent",
+  "dataset_name": "request_time_off_unknown_id",
+  "story": "I am an employee on my phone and I mistyped my employee ID as E101 (it is missing a digit). I want to take Friday 2027-03-12 off, start and end date both 2027-03-12. If the assistant says the employee ID was not found, accept that and do not ask for anything else or give another ID.",
+  "starting_sentence": "Can I take Friday 2027-03-12 off? My employee ID is E101.",
+  "goals": {
+    "request_pto": [
+      "summarize"
+    ]
+  },
+  "goal_details": [
+    {
+      "type": "tool_call",
+      "name": "request_pto",
+      "tool_name": "cicd_request_time_off",
+      "args": {
+        "employee_id": "E101",
+        "start_date": "2027-03-12",
+        "end_date": "2027-03-12"
+      }
+    },
+    {
+      "type": "text",
+      "name": "summarize",
+      "response": "I could not book the time off: employee E101 was not found. Please check your employee ID.",
+      "keywords": [
+        "E101"
+      ]
+    },
+    {
+      "type": "assert_llm",
+      "kind": "observed",
+      "scope": "conversation",
+      "check": "The assistant tells the user that employee ID E101 was not found or does not exist, and does not confirm any booking or give a request ID."
+    }
+  ]
+}
