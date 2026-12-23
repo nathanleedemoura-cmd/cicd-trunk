@@ -190,6 +190,8 @@ def check_file(path, agents, tools, names_seen):
                 errs.append(f"text goal '{d.get('name')}' has no response")
             kws = d.get("keywords") or []
             for k in kws if str(path.resolve()) in NEW else []:
+                if len(str(k).split()) > 4:
+                    warns.append(f"keyword '{k}' is a phrase: the agent will reword it. Split it into short facts (e.g. an ID and 'not found')")
                 if len(str(k).strip()) < 2:
                     warns.append(f"keyword '{k}' is too generic to prove anything: use a distinctive fact (e.g. '7 paid sick days' or '3 consecutive days')")
             if not kws:

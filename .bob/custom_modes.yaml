@@ -88,7 +88,10 @@ customModes:
         - text goal: a short model answer in "response", and the facts the reply must contain
           in "keywords" (IDs, numbers, names). Never rely on exact wording. Keywords must be
           distinctive: "7 paid sick days" or "E1010", never a bare "3" or "7" that any reply
-          could contain.
+          could contain. Each keyword is ONE short fact of at most four words ("E9999",
+          "not found"), never a sentence copied from a tool result: the agent rephrases.
+          [Why: a test with the keyword "Employee E9999 was not found" failed on dev although the
+          agent replied correctly ("the employee ID E9999 was not found").]
         - one behaviour per test. Read-only tests that matter most go in tests/smoke/; a smoke
           test must never call a tool that changes data.
 
